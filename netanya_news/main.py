@@ -97,7 +97,13 @@ def run(args):
                 links[t] = notify.post_to_channel(image, result["telegram_html"]) or "ערוץ טלגרם"
             elif t == "instagram":
                 from . import instagram
-                links[t] = instagram.publish(image, result["instagram_caption"], day)
+                if os.environ.get("INSTAGRAM_WEBHOOK_URL"):
+                    links[t] = instagram.publish_via_make(image, result["instagram_caption"], day)
+                elif os.environ.get("IG_USER_ID"):
+                    links[t] = instagram.publish(image, result["instagram_caption"], day)
+                else:
+                    print("[publish] instagram target ignored: set INSTAGRAM_WEBHOOK_URL (Make) or IG_USER_ID")
+                    continue
             elif t == "asbiz":
                 from . import deliver
                 links[t] = deliver.deliver(package, image, vid, day)
