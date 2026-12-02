@@ -24,16 +24,16 @@ MEN='''<svg class="men" viewBox="0 0 620 360" fill="none" stroke="#B8935A" strok
 LOGO='<img class="logo" src="logomain-opt.png">'
 def slide(n,body,cls=''):
     bg=''
-    return f'''<section class="s {cls}" id="s{n}">{bg}<div class="w w1"></div><div class="w w2"></div><div class="w w3"></div><div class="fr"></div>{LOGO}{body}<div class="ft">etel-clinic.com · מפי 5, מתחם SOHO, נתניה</div><div class="dots">{''.join('<i class="on"></i>' if i==n else '<i></i>' for i in range(1,6))}</div></section>'''
+    return f'''<section class="s {cls}" id="s{n}">{bg}<div class="w w1"></div><div class="w w2"></div><div class="w w3"></div><div class="fr"></div><div class="in">{LOGO}{body}</div><div class="ft">etel-clinic.com · מפי 5, מתחם SOHO, נתניה</div><div class="dots">{''.join('<i class="on"></i>' if i==n else '<i></i>' for i in range(1,6))}</div></section>'''
 def cards(items):
     return '<div class="grid">'+''.join(f'<div class="c"><b>{a}</b><span>{b}</span></div>' for a,b in items)+'</div>'
 s1=slide(1,f'''<div class="pill">הטבה מיוחדת לרגל חג החנוכה</div><h1>חנוכה <span>שמח</span></h1><img class="ph" src="woman-watercolor.jpg"><div class="menw">{MEN}</div><div class="swipe">החליקו לגלות ←</div>''','cover')
-s2=slide(2,'<h2>הזרקות ורפואה אסתטית</h2><p class="lead2">התאמה אישית לכל פנים</p>'+cards([('בוטוקס','רענון וחידוד'),('Nefertiti Lift','הרמת קו לסת'),('Masseter Botox','עיצוב לסת'),('מילוי קמטים','חומצה היאלורונית'),('עיצוב שפתיים','נפח ועיצוב טבעי'),('פיסול קו לסת','הגדרה ועיצוב'),('עיצוב סנטר','הרמוניה לפנים'),('ריינופלסטי ללא ניתוח','Non-Surgical Rhinoplasty')]))
+s2=slide(2,'<h2>הזרקות ורפואה אסתטית</h2><p class="lead2">התאמה אישית לכל פנים</p>'+cards([('בוטוקס','רענון וחידוד'),('Nefertiti Lift','הרמת קו לסת'),('Masseter Botox','עיצוב לסת'),('מילוי קמטים','חומצה היאלורונית'),('עיצוב שפתיים','נפח ועיצוב טבעי'),('פיסול קו לסת','הגדרה ועיצוב'),('עיצוב סנטר','הרמוניה לפנים'),('ריינופלסטי','ללא ניתוח')]))
 s3=slide(3,'<h2>איכות עור וחידוש</h2><p class="lead2">עור רענן, לח וזוהר</p>'+cards([('Skin Boosters','חידוש ולחות'),('מזותרפיה','הזנה עמוקה'),('פולינוקלאוטידים','הדור החדש'),('ביוסטימולטורים','ייצור קולגן ואלסטין'),('PRP','שיקום ביולוגי'),('טיפולי קוסמטיקה','טיפולי פנים'),('עיסוי פנים','עיסוי מקצועי'),('Underarm Botox','הזעת יתר')]))
 s4=slide(4,'<h2>למה ETEL CLINIC</h2><p class="lead2">דיוק. טבעיות. רמה גבוהה.</p><div class="why"><div><b>התאמה אישית</b>תוכנית טיפול לפי מבנה הפנים, איכות העור והמטרות שלך</div><div><b>חומרים איכותיים בלבד</b>Restylane · Juvéderm · Sculptra · Stylage · Belotero מקוריים ומאושרים</div><div><b>תוצאות טבעיות</b>מראה רענן ואלגנטי שנראה כמוך, רק טוב יותר</div><div><b>צוות מקצועי</b>ד״ר קרין סולודר, יוליה סלקוב ואילינה סוחוביצקי</div></div>')
 s5=slide(5,f'<div class="pill">חג החנוכה</div><h1 class="h5">הטבה מיוחדת<br><span>לרגל חג החנוכה</span></h1><p class="lead">לפרטים ולקביעת תור, דברו איתנו בוואטסאפ</p><img class="ph" src="woman-watercolor.jpg"><span class="btn">055-771-7525</span>','cta')
 css='''*{margin:0;padding:0;box-sizing:border-box}body{background:#ddd;font-family:'Assistant',sans-serif;color:#5C4A46}
-.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:#F8F1E8;margin-bottom:20px}
+.s{width:1080px;height:1920px;position:relative;overflow:hidden;background:#F8F1E8;margin-bottom:20px}
 .w{position:absolute;border-radius:50%;filter:blur(70px)}.w1{width:700px;height:700px;background:#EBCFC6;top:-200px;right:-150px;opacity:.85}.w2{width:620px;height:620px;background:#E9D3A8;bottom:-160px;left:-180px;opacity:.7}.w3{width:480px;height:480px;background:#CDB6AE;top:520px;right:-200px;opacity:.5}
 .fr{position:absolute;inset:34px;border:1.5px solid #C9A66B;border-radius:28px;opacity:.8}
 .logo{position:absolute;top:80px;left:50%;transform:translateX(-50%);width:210px}
@@ -70,6 +70,9 @@ h2{position:absolute;top:240px;width:100%;text-align:center;font-size:80px;font-
 .cover .swipe{display:none}
 h1,.lead,.logo,.pill,.btn{z-index:3}.cover .menw{top:440px;z-index:3}.cover .ph{z-index:1}.cta .ph{top:520px;width:1080px;left:0;z-index:1}
 .ft,.dots{z-index:3}
+/* 9:16 overrides */
+.c{padding:62px 22px}.grid{gap:32px;top:480px}.c b{font-size:44px}.c span{font-size:30px}
+.why{top:480px;gap:36px}.why div{padding:56px 40px;font-size:34px}.why b{font-size:48px;margin-bottom:10px}
 '''
 html=f'<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap" rel="stylesheet"><style>{css}</style></head><body>{s1}{s2}{s3}{s4}{s5}</body></html>'
 open('carousel.html','w').write(html)
