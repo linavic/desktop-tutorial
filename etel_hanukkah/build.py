@@ -23,16 +23,17 @@ WOMAN='''<svg class="woman" viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/
 MEN='''<svg class="men" viewBox="0 0 620 360" fill="none" stroke="#B8935A" stroke-width="8" stroke-linecap="round"><path d="M30 80 V170 Q30 230 70 230 H310 M100 80 V170 Q100 230 140 230 H310 M170 80 V170 Q170 230 210 230 H310 M240 80 V170 Q240 230 280 230 H310 M590 80 V170 Q590 230 550 230 H310 M520 80 V170 Q520 230 480 230 H310 M450 80 V170 Q450 230 410 230 H310 M380 80 V170 Q380 230 340 230 H310"/><path d="M310 100 V330 M235 330 H385 M265 305 H355"/><g fill="#E9B04A" stroke="none">'''+''.join(f'<ellipse cx="{x}" cy="50" rx="10" ry="18"/>' for x in [30,100,170,240,310,380,450,520,590])+'''</g></svg>'''
 LOGO='<img class="logo" src="logomain-opt.png">'
 def slide(n,body,cls=''):
-    return f'''<section class="s {cls}" id="s{n}"><div class="w w1"></div><div class="w w2"></div><div class="w w3"></div><div class="fr"></div>{LOGO}{body}<div class="ft">etel-clinic.com · מפי 5, מתחם SOHO, נתניה</div><div class="dots">{''.join('<i class="on"></i>' if i==n else '<i></i>' for i in range(1,6))}</div></section>'''
+    bg=''
+    return f'''<section class="s {cls}" id="s{n}">{bg}<div class="w w1"></div><div class="w w2"></div><div class="w w3"></div><div class="fr"></div>{LOGO}{body}<div class="ft">etel-clinic.com · מפי 5, מתחם SOHO, נתניה</div><div class="dots">{''.join('<i class="on"></i>' if i==n else '<i></i>' for i in range(1,6))}</div></section>'''
 def cards(items):
     return '<div class="grid">'+''.join(f'<div class="c"><b>{a}</b><span>{b}</span></div>' for a,b in items)+'</div>'
-s1=slide(1,f'''<div class="pill">הטבה מיוחדת לרגל חג החנוכה</div><h1>חנוכה <span>שמח</span></h1><p class="lead">רפואה אסתטית במראה טבעי ומדויק</p>{MEN}{WOMAN}<div class="swipe">החליקו לגלות ←</div>''','cover')
+s1=slide(1,f'''<div class="pill">הטבה מיוחדת לרגל חג החנוכה</div><h1>חנוכה <span>שמח</span></h1><img class="ph" src="woman-watercolor.jpg"><div class="menw">{MEN}</div><div class="swipe">החליקו לגלות ←</div>''','cover')
 s2=slide(2,'<h2>הזרקות ורפואה אסתטית</h2><p class="lead2">התאמה אישית לכל פנים</p>'+cards([('בוטוקס','רענון וחידוד'),('Nefertiti Lift','הרמת קו לסת'),('Masseter Botox','עיצוב לסת'),('מילוי קמטים','חומצה היאלורונית'),('עיצוב שפתיים','נפח ועיצוב טבעי'),('פיסול קו לסת','הגדרה ועיצוב'),('עיצוב סנטר','הרמוניה לפנים'),('ריינופלסטי ללא ניתוח','Non-Surgical Rhinoplasty')]))
 s3=slide(3,'<h2>איכות עור וחידוש</h2><p class="lead2">עור רענן, לח וזוהר</p>'+cards([('Skin Boosters','חידוש ולחות'),('מזותרפיה','הזנה עמוקה'),('פולינוקלאוטידים','הדור החדש'),('ביוסטימולטורים','ייצור קולגן ואלסטין'),('PRP','שיקום ביולוגי'),('טיפולי קוסמטיקה','טיפולי פנים'),('עיסוי פנים','עיסוי מקצועי'),('Underarm Botox','הזעת יתר')]))
 s4=slide(4,'<h2>למה ETEL CLINIC</h2><p class="lead2">דיוק. טבעיות. רמה גבוהה.</p><div class="why"><div><b>התאמה אישית</b>תוכנית טיפול לפי מבנה הפנים, איכות העור והמטרות שלך</div><div><b>חומרים איכותיים בלבד</b>Restylane · Juvéderm · Sculptra · Stylage · Belotero מקוריים ומאושרים</div><div><b>תוצאות טבעיות</b>מראה רענן ואלגנטי שנראה כמוך, רק טוב יותר</div><div><b>צוות מקצועי</b>ד״ר קרין סולודר, יוליה סלקוב ואילינה סוחוביצקי</div></div>')
-s5=slide(5,f'<div class="pill">חג החנוכה</div><h1 class="h5">הטבה מיוחדת<br><span>לרגל חג החנוכה</span></h1><p class="lead">לפרטים ולקביעת תור, דברו איתנו בוואטסאפ</p><span class="btn">055-771-7525</span>{WOMAN}','cta')
+s5=slide(5,f'<div class="pill">חג החנוכה</div><h1 class="h5">הטבה מיוחדת<br><span>לרגל חג החנוכה</span></h1><p class="lead">לפרטים ולקביעת תור, דברו איתנו בוואטסאפ</p><img class="ph" src="woman-watercolor.jpg"><span class="btn">055-771-7525</span>','cta')
 css='''*{margin:0;padding:0;box-sizing:border-box}body{background:#ddd;font-family:'Assistant',sans-serif;color:#5C4A46}
-.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:#FAF7F4;margin-bottom:20px}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:#F8F1E8;margin-bottom:20px}
 .w{position:absolute;border-radius:50%;filter:blur(70px)}.w1{width:700px;height:700px;background:#EBCFC6;top:-200px;right:-150px;opacity:.85}.w2{width:620px;height:620px;background:#E9D3A8;bottom:-160px;left:-180px;opacity:.7}.w3{width:480px;height:480px;background:#CDB6AE;top:520px;right:-200px;opacity:.5}
 .fr{position:absolute;inset:34px;border:1.5px solid #C9A66B;border-radius:28px;opacity:.8}
 .logo{position:absolute;top:80px;left:50%;transform:translateX(-50%);width:210px}
@@ -43,7 +44,7 @@ h1{position:absolute;top:270px;width:100%;text-align:center;font-size:150px;font
 .lead{position:absolute;top:445px;width:100%;text-align:center;font-size:42px;font-weight:400;color:#6B524E}
 .cover .men{position:absolute;top:610px;left:40px;width:290px;opacity:.95}
 .woman{position:absolute;left:50%;transform:translateX(-50%);bottom:-40px;width:900px;-webkit-mask-image:linear-gradient(#000 78%,transparent 97%);mask-image:linear-gradient(#000 78%,transparent 97%)}
-.cover .woman{bottom:-60px;width:760px;z-index:1}.cover .men{z-index:2}
+.cover .men{z-index:2}
 .swipe{position:absolute;bottom:150px;left:80px;font-size:30px;font-weight:700;color:#8A6D68;z-index:3}
 h2{position:absolute;top:240px;width:100%;text-align:center;font-size:80px;font-weight:800;color:#6B524E}
 .lead2{position:absolute;top:350px;width:100%;text-align:center;font-size:36px;color:#B8935A;font-weight:600}
@@ -54,8 +55,21 @@ h2{position:absolute;top:240px;width:100%;text-align:center;font-size:80px;font-
 .why div{background:rgba(255,255,255,.78);border-right:8px solid #C9A66B;border-radius:20px;padding:26px 34px;font-size:30px;line-height:1.4;color:#5C4A46}.why b{display:block;font-size:42px;font-weight:800;color:#6B524E;margin-bottom:4px}
 .cta .pill{top:215px}.h5{top:290px;font-size:104px;line-height:1.1}.cta .lead{top:560px;font-size:36px;padding:0 120px}
 .btn{position:absolute;top:650px;left:50%;transform:translateX(-50%);background:#6B524E;color:#FAF7F4;font-size:50px;font-weight:800;padding:20px 70px;border-radius:60px;box-shadow:0 10px 28px rgba(0,0,0,.25);z-index:3;white-space:nowrap}
-.cta .woman{width:540px;bottom:70px;left:50%}.addr{position:absolute;top:790px;width:100%;text-align:center;font-size:30px;color:#8A6D68}
+.addr{position:absolute;top:790px;width:100%;text-align:center;font-size:30px;color:#8A6D68}
 .cta .woman{opacity:1}
+.ph{position:absolute;height:auto;-webkit-mask-image:linear-gradient(transparent 0,#000 14%,#000 80%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 14%,#000 80%,transparent 100%)}
+.cover .ph{top:430px;width:1000px;left:40px}
+.cta .ph{top:720px;width:760px;left:160px}
+.cover .menw{top:470px;left:0;right:auto;width:360px}.cover .menw .men{width:230px;position:static}
+.bgp{opacity:.16}
+.ph{-webkit-mask-image:linear-gradient(transparent 0,#000 16%);mask-image:linear-gradient(transparent 0,#000 16%)}
+.cover .ph{top:290px}.cta .ph{top:700px}
+.cover .menw{position:absolute;top:455px;left:0;right:0;width:auto;text-align:center}
+.cover .menw .men{display:inline-block;width:230px;position:static}
+.cover::after,.cta::after{content:'';position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(transparent,#F8F1E8 78%);z-index:2}
+.cover .swipe{display:none}
+h1,.lead,.logo,.pill,.btn{z-index:3}.cover .menw{top:440px;z-index:3}.cover .ph{z-index:1}.cta .ph{top:520px;width:1080px;left:0;z-index:1}
+.ft,.dots{z-index:3}
 '''
 html=f'<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap" rel="stylesheet"><style>{css}</style></head><body>{s1}{s2}{s3}{s4}{s5}</body></html>'
 open('carousel.html','w').write(html)
