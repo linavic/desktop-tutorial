@@ -114,5 +114,9 @@
  "2026-12-04": {
   "status": "telegram",
   "link": "{\"telegram\": \"https://t.me/newsnetanya/59\"}"
+ },
+ "2026-12-05": {
+  "status": "skipped",
+  "link": ""
  }
 }
