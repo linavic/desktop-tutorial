@@ -118,5 +118,9 @@
  "2026-12-05": {
   "status": "skipped",
   "link": ""
+ },
+ "2026-12-06": {
+  "status": "telegram",
+  "link": "{\"telegram\": \"https://t.me/newsnetanya/61\"}"
  }
 }
