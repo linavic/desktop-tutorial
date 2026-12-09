@@ -1,13 +1,16 @@
 """LLM step: is this a real client request? If so, draft a personal first message.
 
-One Claude call per candidate message does both jobs (classify + draft).
-Without an ANTHROPIC_API_KEY it falls back to a keyword heuristic so the demo still runs.
+One LLM call per candidate message does both jobs (classify + draft).
+Provider is set in config.yaml (ai.provider: openai | anthropic).
+Without the provider's API key it falls back to a keyword heuristic so the demo still runs.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+
+DEFAULT_MODELS = {"openai": "gpt-6.2-sol", "anthropic": "claude-opus-5-5"}
 
 SCHEMA = {
     "type": "object",
@@ -83,16 +86,22 @@ class Classifier:
     def __init__(self, cfg: dict):
         self.cfg = cfg
         ai = cfg.get("ai", {})
-        self.model = ai.get("model", "claude-opus-5-5")
+        self.provider = (ai.get("provider") or "openai").lower()
+        self.model = ai.get("model") or DEFAULT_MODELS.get(self.provider, "")
         self.min_conf = float(ai.get("min_confidence", 0.6))
         self.client = None
-        if ai.get("enabled", True) and (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+        if not ai.get("enabled", True):
+            return
+        if self.provider == "openai" and os.getenv("OPENAI_API_KEY"):
+            from openai import OpenAI
+            self.client = OpenAI()
+        elif self.provider == "anthropic" and (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
             import anthropic
             self.client = anthropic.Anthropic()
 
     @property
     def mode(self) -> str:
-        return "ai" if self.client else "keywords-only"
+        return f"ai ({self.provider}: {self.model})" if self.client else "keywords-only"
 
     def classify(self, text: str, group: str, pre) -> dict:
         if self.client is None:
@@ -103,6 +112,27 @@ class Classifier:
             + f"Keyword hints: services={pre.services}, geo={pre.geo_hits}\n\n"
             + "Post:\n<<<\n" + text.strip()[:3000] + "\n>>>"
         )
+        if self.provider == "openai":
+            data = self._ask_openai(prompt)
+        else:
+            data = self._ask_anthropic(prompt)
+            if data is None:
+                return {**self._heuristic(text, pre), "reason": "AI declined; keyword guess"}
+        data["is_lead"] = bool(data.get("is_lead")) and float(data.get("confidence", 0)) >= self.min_conf
+        if not data["is_lead"]:
+            data["draft"] = ""
+        return data
+
+    def _ask_openai(self, prompt: str) -> dict:
+        resp = self.client.chat.completions.create(
+            model=self.model,
+            messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+            response_format={"type": "json_schema",
+                             "json_schema": {"name": "lead", "strict": True, "schema": SCHEMA}},
+        )
+        return _parse_json(resp.choices[0].message.content or "")
+
+    def _ask_anthropic(self, prompt: str) -> dict | None:
         resp = self.client.beta.messages.create(
             model=self.model,
             max_tokens=4000,
@@ -113,13 +143,8 @@ class Classifier:
             fallbacks="default",
         )
         if resp.stop_reason == "refusal":
-            return {**self._heuristic(text, pre), "reason": "AI declined; keyword guess"}
-        out = "".join(b.text for b in resp.content if b.type == "text")
-        data = _parse_json(out)
-        data["is_lead"] = bool(data.get("is_lead")) and float(data.get("confidence", 0)) >= self.min_conf
-        if not data["is_lead"]:
-            data["draft"] = ""
-        return data
+            return None
+        return _parse_json("".join(b.text for b in resp.content if b.type == "text"))
 
     def _heuristic(self, text: str, pre) -> dict:
         from .keywords import SERVICE_RU

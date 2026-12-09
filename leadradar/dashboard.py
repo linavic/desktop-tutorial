@@ -96,7 +96,7 @@ def build(leads: list[dict], out_path: str | Path, mode: str) -> Path:
     page = (PAGE.replace("__DATA__", data)
             .replace("__SERVICE_OPTIONS__", options)
             .replace("__COUNT__", str(len(leads)))
-            .replace("__MODE__", "AI" if mode == "ai" else "מילות מפתח בלבד")
+            .replace("__MODE__", mode.replace("ai (", "AI (") if mode.startswith("ai") else "מילות מפתח בלבד")
             .replace("__UPDATED__", datetime.now().strftime("%d.%m.%Y %H:%M")))
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -45,5 +45,6 @@ languages: ["he", "ru"]     # he / ru / en
 
 ai:
   enabled: true
-  model: "claude-opus-5-5"
+  provider: "openai"        # openai או anthropic (Claude)
+  model: ""                 # ריק = ברירת מחדל: gpt-6.2-sol ל-OpenAI, claude-opus-5-5 ל-Claude
   min_confidence: 0.6       # מתחת לזה לא נחשב ליד
