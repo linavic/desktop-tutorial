@@ -91,14 +91,16 @@ render();
 </script></body></html>"""
 
 
-def build(leads: list[dict], out_path: str | Path, mode: str) -> Path:
+def build(leads: list[dict], out_path: str | Path, mode: str, stats: dict | None = None) -> Path:
     n_leads = sum(1 for l in leads if l.get("result", {}).get("is_lead"))
     services = sorted({s for l in leads for s in (l.get("result", {}).get("services") or [])})
     options = "".join(f'<option value="{html.escape(s)}">{html.escape(s)}</option>' for s in services)
     data = json.dumps(leads, ensure_ascii=False).replace("</", "<\\/")
     page = (PAGE.replace("__DATA__", data)
             .replace("__SERVICE_OPTIONS__", options)
-            .replace("__COUNT__", f"{n_leads} לידים (נבדקו {len(leads)} הודעות מתאימות)")
+            .replace("__COUNT__", f"{n_leads} לידים" + (
+                f" · בסריקה האחרונה נקראו {stats['seen']} הודעות, {stats['candidates']} התאימו למילות המפתח"
+                if stats else ""))
             .replace("__MODE__", mode.replace("ai (", "AI (") if mode.startswith("ai") else "מילות מפתח בלבד")
             .replace("__UPDATED__", datetime.now().strftime("%d.%m.%Y %H:%M")))
     out = Path(out_path)

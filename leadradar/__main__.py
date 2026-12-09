@@ -63,6 +63,25 @@ def all_groups(cfg: dict) -> list[str]:
     return out
 
 
+def clean_groups() -> tuple[int, int]:
+    """Drop lines added by discover whose title/username doesn't contain the searched word."""
+    if not GROUPS_FILE.exists():
+        return 0, 0
+    keep, dropped = [], 0
+    for line in GROUPS_FILE.read_text(encoding="utf-8").splitlines():
+        name, _, note = line.partition("#")
+        if name.strip() and "search:" in note:
+            title_part, _, query = note.rpartition("search:")
+            hay = f"{name} {title_part}".lower().replace("ё", "е")
+            stems = [w[:5] for w in query.lower().replace("ё", "е").split() if len(w) > 2]
+            if stems and not any(st in hay for st in stems):
+                dropped += 1
+                continue
+        keep.append(line)
+    GROUPS_FILE.write_text("\n".join(keep) + "\n", encoding="utf-8")
+    return len([l for l in keep if l.split("#")[0].strip()]), dropped
+
+
 def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, retry: bool = False) -> None:
     if not store.mark_seen(msg["chat"], msg["msg_id"]) and not retry:
         return
@@ -84,7 +103,7 @@ def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, re
 
 
 def finish(store: Store, clf: Classifier, stats: dict) -> None:
-    out = dashboard.build(store.leads(), OUT, clf.mode)
+    out = dashboard.build(store.leads(), OUT, clf.mode, stats)
     print(f"read {stats['seen']} messages · {stats['candidates']} matched keywords · {stats['leads']} new leads")
     print(f"הדשבורד: {out}")
 
@@ -129,6 +148,7 @@ def main() -> None:
     sc.add_argument("--every", type=float, default=0, help="hours between scans (0 = once)")
     sc.add_argument("--days", type=float, default=0, help="re-read the last N days of every group")
     sub.add_parser("discover")
+    sub.add_parser("clean-groups")
     args = ap.parse_args()
 
     load_env()
@@ -141,6 +161,9 @@ def main() -> None:
     elif args.cmd == "find-groups":
         from .scanner import find_groups
         asyncio.run(find_groups(args.query))
+    elif args.cmd == "clean-groups":
+        kept, dropped = clean_groups()
+        print(f"removed {dropped} unrelated groups, {kept} left in {GROUPS_FILE}")
     elif args.cmd == "discover":
         from .scanner import discover
         n = asyncio.run(discover(str(GROUPS_FILE)))

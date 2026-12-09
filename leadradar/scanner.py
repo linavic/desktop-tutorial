@@ -103,6 +103,12 @@ async def discover(out_file: str, queries: list[str] | None = None, min_members:
             uname = getattr(ch, "username", None)
             if not uname or getattr(ch, "broadcast", False):
                 continue  # only groups: in channels only admins write
+            # Telegram's search also returns unrelated/spam groups: keep only ones whose
+            # title or username actually contains the searched word.
+            hay = f"{ch.title} {uname}".lower().replace("ё", "е")
+            stems = [w[:5] for w in q.lower().replace("ё", "е").split() if len(w) > 2]
+            if stems and not any(st in hay for st in stems):
+                continue
             members = getattr(ch, "participants_count", None) or 0
             if members and members < min_members:
                 continue
