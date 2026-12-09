@@ -1,0 +1,127 @@
+"""LeadRadar CLI.
+
+  python -m leadradar demo                 # runs on sample messages, no Telegram needed
+  python -m leadradar login                # one-time Telegram login (phone + code)
+  python -m leadradar find-groups "בוטוקס"  # search public groups by a word
+  python -m leadradar scan                 # scan the groups in config.yaml once
+  python -m leadradar scan --every 3       # keep scanning every 3 hours
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import time
+from pathlib import Path
+
+import yaml
+
+from . import dashboard, prefilter
+from .classifier import Classifier
+from .store import Store
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+OUT = ROOT / "out" / "leads.html"
+
+
+def load_env() -> None:
+    for p in (HERE / ".env", ROOT / ".env"):
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def load_config() -> dict:
+    path = HERE / "config.yaml"
+    if not path.exists():
+        path = HERE / "config.example.yaml"
+        print("(משתמשת ב-config.example.yaml. העתיקי ל-config.yaml כדי להתאים)")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict) -> None:
+    if not store.mark_seen(msg["chat"], msg["msg_id"]):
+        return
+    stats["seen"] += 1
+    pre = prefilter.check(msg["text"], cfg)
+    if not pre.passed:
+        return
+    stats["candidates"] += 1
+    try:
+        res = clf.classify(msg["text"], msg["group_title"], pre)
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! שגיאת AI בהודעה {msg['msg_id']}: {e}")
+        return
+    if res.get("is_lead"):
+        stats["leads"] += 1
+        store.add_lead({**msg, "language": pre.language}, res)
+
+
+def finish(store: Store, clf: Classifier, stats: dict) -> None:
+    out = dashboard.build(store.leads(), OUT, clf.mode)
+    print(f"נסרקו {stats['seen']} · מועמדות {stats['candidates']} · לידים חדשים {stats['leads']}")
+    print(f"הדשבורד: {out}")
+
+
+def cmd_demo(cfg: dict) -> None:
+    store = Store(ROOT / "data" / "demo.db")
+    store.db.executescript("DELETE FROM seen; DELETE FROM leads;")
+    clf = Classifier(cfg)
+    print(f"מצב: {clf.mode}")
+    stats = {"seen": 0, "candidates": 0, "leads": 0}
+    for m in json.loads((HERE / "demo_messages.json").read_text(encoding="utf-8")):
+        process(m, cfg, clf, store, stats)
+    finish(store, clf, stats)
+
+
+async def _scan(cfg: dict) -> None:
+    from .scanner import iter_new_messages
+
+    store = Store(ROOT / "data" / "leadradar.db")
+    clf = Classifier(cfg)
+    sc = cfg.get("scan", {})
+    stats = {"seen": 0, "candidates": 0, "leads": 0}
+    print(f"סריקה ({clf.mode}) של {len(cfg.get('groups', []))} קבוצות...")
+    async for m in iter_new_messages(cfg.get("groups", []), store,
+                                     sc.get("hours_back", 24), sc.get("max_messages_per_group", 500)):
+        process(m, cfg, clf, store, stats)
+    finish(store, clf, stats)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="leadradar")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("demo")
+    sub.add_parser("login")
+    fg = sub.add_parser("find-groups")
+    fg.add_argument("query")
+    sc = sub.add_parser("scan")
+    sc.add_argument("--every", type=float, default=0, help="hours between scans (0 = once)")
+    args = ap.parse_args()
+
+    load_env()
+    cfg = load_config()
+    if args.cmd == "demo":
+        cmd_demo(cfg)
+    elif args.cmd == "login":
+        from .scanner import login
+        asyncio.run(login())
+    elif args.cmd == "find-groups":
+        from .scanner import find_groups
+        asyncio.run(find_groups(args.query))
+    elif args.cmd == "scan":
+        while True:
+            asyncio.run(_scan(cfg))
+            if not args.every:
+                break
+            print(f"הסריקה הבאה בעוד {args.every} שעות. Ctrl+C לעצירה.")
+            time.sleep(args.every * 3600)
+
+
+if __name__ == "__main__":
+    main()

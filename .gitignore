@@ -1,3 +1,6 @@
 __pycache__/
 out/
 .env
+data/
+leadradar/config.yaml
+*.session
