@@ -39,7 +39,7 @@ class PreResult:
     reason: str = ""
 
 
-def check(text: str, cfg: dict) -> PreResult:
+def check(text: str, cfg: dict, require_intent: bool = True) -> PreResult:
     norm = normalize(text)
     lang = detect_language(text)
     res = PreResult(passed=False, language=lang)
@@ -63,10 +63,10 @@ def check(text: str, cfg: dict) -> PreResult:
     if not res.services:
         res.reason = "no service keyword"
         return res
-    if not (res.intent_hits or has_question):
+    if require_intent and not (res.intent_hits or has_question):
         res.reason = "no request intent"
         return res
-    if res.stop_hits and not res.intent_hits:
+    if res.stop_hits and not res.intent_hits and require_intent:
         res.reason = f"stop words: {', '.join(res.stop_hits[:3])}"
         return res
     if len(text) > 1200 and res.stop_hits:

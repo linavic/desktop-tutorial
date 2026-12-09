@@ -30,9 +30,13 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = """You review posts from public Telegram groups in Israel for an aesthetic-medicine specialist
+SYSTEM = """You review public posts (Telegram groups, forums, Q&A sites, web search snippets) from Israel for an aesthetic-medicine specialist
 (injections and cosmetology: facial massage, biostimulators, mesotherapy, Botox, facial contouring/fillers,
 lip shaping, wrinkle treatment, skin hydration and nourishment).
+
+For web results you only see a title and a snippet: business pages, clinic sites, articles, price lists and
+directories are NOT leads; a forum/Q&A thread where a person asks for a recommendation IS. If the post looks
+old (dates or context before the last 2 months), lower the confidence.
 
 Decide whether the post is a FRESH, DIRECT request from a private person who wants such a treatment for
 themselves (or a close relative) and is looking for a specialist, a recommendation, or a price.
@@ -103,12 +107,12 @@ class Classifier:
     def mode(self) -> str:
         return f"ai ({self.provider}: {self.model})" if self.client else "keywords-only"
 
-    def classify(self, text: str, group: str, pre) -> dict:
+    def classify(self, text: str, group: str, pre, date: str = "") -> dict:
         if self.client is None:
             return self._heuristic(text, pre)
         prompt = (
             _profile_block(self.cfg)
-            + f"\nGroup: {group}\nDetected language: {pre.language}\n"
+            + f"\nSource: {group}\nDate: {date or 'unknown'}\nDetected language: {pre.language}\n"
             + f"Keyword hints: services={pre.services}, geo={pre.geo_hits}\n\n"
             + "Post:\n<<<\n" + text.strip()[:3000] + "\n>>>"
         )

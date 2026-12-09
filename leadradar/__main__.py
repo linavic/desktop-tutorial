@@ -6,6 +6,7 @@
   python -m leadradar scan                 # scan the groups in config.yaml once
   python -m leadradar scan --every 3       # keep scanning every 3 hours
   python -m leadradar scan --days 14       # re-read the last 14 days (no double work)
+  python -m leadradar web                  # search the web/forums now (also runs daily inside scan)
   python -m leadradar discover             # find many area groups and add them to groups.txt
 """
 from __future__ import annotations
@@ -86,12 +87,12 @@ def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, re
     if not store.mark_seen(msg["chat"], msg["msg_id"]) and not retry:
         return
     stats["seen"] += 1
-    pre = prefilter.check(msg["text"], cfg)
+    pre = prefilter.check(msg["text"], cfg, require_intent=msg.get("source") != "web")
     if not pre.passed:
         return
     stats["candidates"] += 1
     try:
-        res = clf.classify(msg["text"], msg["group_title"], pre)
+        res = clf.classify(msg["text"], msg["group_title"], pre, msg.get("date", ""))
     except Exception as e:  # noqa: BLE001
         print(f"  ! שגיאת AI בהודעה {msg['msg_id']} (תנוסה שוב בסריקה הבאה): {e}")
         store.add_pending(msg)
@@ -119,6 +120,31 @@ def cmd_demo(cfg: dict) -> None:
     finish(store, clf, stats)
 
 
+def run_web(cfg: dict, store: Store, clf: Classifier, stats: dict, force: bool = False) -> None:
+    """Web search at most once a day (keeps the free search plan within its monthly limit)."""
+    from .websearch import iter_web_results
+
+    if not (cfg.get("web") or {}).get("enabled", True):
+        return
+    last = store.last_id("web:last_run")
+    today = int(time.strftime("%Y%m%d"))
+    if last == today and not force:
+        print("  - web: already searched today")
+        return
+    for m in iter_web_results(cfg):
+        process(m, cfg, clf, store, stats)
+    if os.getenv("TAVILY_API_KEY"):
+        store.set_last_id("web:last_run", today)
+
+
+def cmd_web(cfg: dict) -> None:
+    store = Store(ROOT / "data" / "leadradar.db")
+    clf = Classifier(cfg)
+    stats = {"seen": 0, "candidates": 0, "leads": 0}
+    run_web(cfg, store, clf, stats, force=True)
+    finish(store, clf, stats)
+
+
 async def _scan(cfg: dict, days: float = 0) -> None:
     from .scanner import iter_new_messages
 
@@ -134,6 +160,7 @@ async def _scan(cfg: dict, days: float = 0) -> None:
     async for m in iter_new_messages(groups, store, hours, sc.get("max_messages_per_group", 500),
                                      ignore_cursor=bool(days)):
         process(m, cfg, clf, store, stats)
+    run_web(cfg, store, clf, stats)
     finish(store, clf, stats)
 
 
@@ -149,6 +176,7 @@ def main() -> None:
     sc.add_argument("--days", type=float, default=0, help="re-read the last N days of every group")
     sub.add_parser("discover")
     sub.add_parser("clean-groups")
+    sub.add_parser("web")
     args = ap.parse_args()
 
     load_env()
@@ -161,6 +189,8 @@ def main() -> None:
     elif args.cmd == "find-groups":
         from .scanner import find_groups
         asyncio.run(find_groups(args.query))
+    elif args.cmd == "web":
+        cmd_web(cfg)
     elif args.cmd == "clean-groups":
         kept, dropped = clean_groups()
         print(f"removed {dropped} unrelated groups, {kept} left in {GROUPS_FILE}")

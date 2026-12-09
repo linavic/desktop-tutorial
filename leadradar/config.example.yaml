@@ -48,3 +48,10 @@ ai:
   provider: "openai"        # openai או anthropic (Claude)
   model: ""                 # ריק = ברירת מחדל: gpt-6.2-sol ל-OpenAI, claude-opus-5-5 ל-Claude
   min_confidence: 0.6       # מתחת לזה לא נחשב ליד
+
+# חיפוש באינטרנט, פורומים ואתרי שאלות-תשובות (פעם ביום, דרך Tavily)
+web:
+  enabled: true
+  time_range: "week"        # day / week / month
+  max_results: 10
+  # queries: []             # ריק = רשימת ברירת המחדל (עברית+רוסית) מתוך websearch.py
