@@ -35,10 +35,11 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8
 .note{font-size:12px;color:var(--muted);max-width:860px;margin:0 auto;padding:0 16px}
 </style></head><body>
 <header><h1>LeadRadar · לידים לאסתטיקה</h1>
-<div class="sub">עודכן: __UPDATED__ · __COUNT__ לידים · מצב: __MODE__</div></header>
+<div class="sub">עודכן: __UPDATED__ · __COUNT__ · מצב: __MODE__</div></header>
 <div class="bar">
 <select id="fs"><option value="">כל הטיפולים</option>__SERVICE_OPTIONS__</select>
 <select id="fl"><option value="">כל השפות</option><option value="he">עברית</option><option value="ru">רוסית</option></select>
+<select id="fk"><option value="lead">רק לידים</option><option value="all">גם מה שנפסל</option></select>
 <select id="fst"><option value="open">פתוחים</option><option value="">הכול</option><option value="done">טופלו</option></select>
 <input id="fq" placeholder="חיפוש חופשי">
 </div>
@@ -53,7 +54,8 @@ function render(){
         fst=document.getElementById("fst").value, fq=document.getElementById("fq").value.toLowerCase();
   const out=[];
   for(const l of LEADS){
-    const key=l.chat+"/"+l.msg_id, done=!!st[key], r=l.result||{};
+    const key=l.chat+"/"+l.msg_id, done=!!st[key], r=l.result||{}, rej=!r.is_lead;
+    if(rej && document.getElementById("fk").value!=="all") continue;
     if(fs && !(r.services||[]).includes(fs)) continue;
     if(fl && l.language!==fl) continue;
     if(fst==="open" && done) continue; if(fst==="done" && !done) continue;
@@ -64,7 +66,7 @@ function render(){
     const who=l.author_username?"@"+esc(l.author_username):esc(l.author_name||"ללא שם משתמש");
     const dm=l.dm_link?`<a class="btn primary" target="_blank" href="${esc(l.dm_link)}">לפתוח צ'אט עם ${who}</a>`
                      :`<span class="why">אין שם משתמש ציבורי: אפשר להגיב בקבוצה (קישור להודעה)</span>`;
-    out.push(`<div class="card ${done?"done":""}" data-k="${esc(key)}">
+    out.push(`<div class="card ${done||rej?"done":""}" data-k="${esc(key)}">${rej?'<div class="why">נפסל: '+esc(r.reason||"")+'</div>':""}
       <div class="meta">${urg}${tags}<span>${esc(l.group_title)}</span><span>${esc((l.date||"").replace("T"," ").slice(0,16))}</span>
       <span>${who}</span>${r.location?`<span>📍 ${esc(r.location)}</span>`:""}<span>ביטחון ${Math.round((r.confidence||0)*100)}%</span></div>
       ${r.summary_he?`<div class="summary">${esc(r.summary_he)}</div>`:""}
@@ -83,19 +85,20 @@ function render(){
 function cp(b){const t=b.closest(".card").querySelector("textarea");navigator.clipboard.writeText(t.value);b.textContent="הועתק ✓";}
 function tg(b){const k=b.closest(".card").dataset.k; if(st[k]) delete st[k]; else st[k]=Date.now();
   localStorage.setItem("leadradar_status",JSON.stringify(st)); render();}
-for(const id of ["fs","fl","fst"]) document.getElementById(id).onchange=render;
+for(const id of ["fk","fs","fl","fst"]) document.getElementById(id).onchange=render;
 document.getElementById("fq").oninput=render;
 render();
 </script></body></html>"""
 
 
 def build(leads: list[dict], out_path: str | Path, mode: str) -> Path:
+    n_leads = sum(1 for l in leads if l.get("result", {}).get("is_lead"))
     services = sorted({s for l in leads for s in (l.get("result", {}).get("services") or [])})
     options = "".join(f'<option value="{html.escape(s)}">{html.escape(s)}</option>' for s in services)
     data = json.dumps(leads, ensure_ascii=False).replace("</", "<\\/")
     page = (PAGE.replace("__DATA__", data)
             .replace("__SERVICE_OPTIONS__", options)
-            .replace("__COUNT__", str(len(leads)))
+            .replace("__COUNT__", f"{n_leads} לידים (נבדקו {len(leads)} הודעות מתאימות)")
             .replace("__MODE__", mode.replace("ai (", "AI (") if mode.startswith("ai") else "מילות מפתח בלבד")
             .replace("__UPDATED__", datetime.now().strftime("%d.%m.%Y %H:%M")))
     out = Path(out_path)

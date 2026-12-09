@@ -5,6 +5,8 @@
   python -m leadradar find-groups "בוטוקס"  # search public groups by a word
   python -m leadradar scan                 # scan the groups in config.yaml once
   python -m leadradar scan --every 3       # keep scanning every 3 hours
+  python -m leadradar scan --days 14       # re-read the last 14 days (no double work)
+  python -m leadradar discover             # find many area groups and add them to groups.txt
 """
 from __future__ import annotations
 
@@ -44,6 +46,23 @@ def load_config() -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+GROUPS_FILE = HERE / "groups.txt"
+
+
+def all_groups(cfg: dict) -> list[str]:
+    """Groups from config.yaml plus leadradar/groups.txt (one per line, # comments)."""
+    out, seen = [], set()
+    lines = list(cfg.get("groups") or [])
+    if GROUPS_FILE.exists():
+        lines += [l.split("#")[0].strip() for l in GROUPS_FILE.read_text(encoding="utf-8").splitlines()]
+    for g in lines:
+        g = (g or "").strip()
+        if g and g.lower() not in seen:
+            seen.add(g.lower())
+            out.append(g)
+    return out
+
+
 def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, retry: bool = False) -> None:
     if not store.mark_seen(msg["chat"], msg["msg_id"]) and not retry:
         return
@@ -60,12 +79,13 @@ def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, re
         return
     if res.get("is_lead"):
         stats["leads"] += 1
-        store.add_lead({**msg, "language": pre.language}, res)
+    # rejected candidates are kept too, so the dashboard can show why they were skipped
+    store.add_lead({**msg, "language": pre.language}, res)
 
 
 def finish(store: Store, clf: Classifier, stats: dict) -> None:
     out = dashboard.build(store.leads(), OUT, clf.mode)
-    print(f"נסרקו {stats['seen']} · מועמדות {stats['candidates']} · לידים חדשים {stats['leads']}")
+    print(f"read {stats['seen']} messages · {stats['candidates']} matched keywords · {stats['leads']} new leads")
     print(f"הדשבורד: {out}")
 
 
@@ -80,18 +100,20 @@ def cmd_demo(cfg: dict) -> None:
     finish(store, clf, stats)
 
 
-async def _scan(cfg: dict) -> None:
+async def _scan(cfg: dict, days: float = 0) -> None:
     from .scanner import iter_new_messages
 
     store = Store(ROOT / "data" / "leadradar.db")
     clf = Classifier(cfg)
     sc = cfg.get("scan", {})
     stats = {"seen": 0, "candidates": 0, "leads": 0}
-    print(f"סריקה ({clf.mode}) של {len(cfg.get('groups', []))} קבוצות...")
+    groups = all_groups(cfg)
+    hours = days * 24 if days else sc.get("hours_back", 168)
+    print(f"Scanning {len(groups)} groups, mode: {clf.mode}" + (f", last {days:g} days" if days else ""))
     for m in store.pop_pending():
         process(m, cfg, clf, store, stats, retry=True)
-    async for m in iter_new_messages(cfg.get("groups", []), store,
-                                     sc.get("hours_back", 24), sc.get("max_messages_per_group", 500)):
+    async for m in iter_new_messages(groups, store, hours, sc.get("max_messages_per_group", 500),
+                                     ignore_cursor=bool(days)):
         process(m, cfg, clf, store, stats)
     finish(store, clf, stats)
 
@@ -105,6 +127,8 @@ def main() -> None:
     fg.add_argument("query")
     sc = sub.add_parser("scan")
     sc.add_argument("--every", type=float, default=0, help="hours between scans (0 = once)")
+    sc.add_argument("--days", type=float, default=0, help="re-read the last N days of every group")
+    sub.add_parser("discover")
     args = ap.parse_args()
 
     load_env()
@@ -117,9 +141,14 @@ def main() -> None:
     elif args.cmd == "find-groups":
         from .scanner import find_groups
         asyncio.run(find_groups(args.query))
+    elif args.cmd == "discover":
+        from .scanner import discover
+        n = asyncio.run(discover(str(GROUPS_FILE)))
+        print(f"{n} new groups added to {GROUPS_FILE}. Total groups now: {len(all_groups(cfg))}")
     elif args.cmd == "scan":
         while True:
-            asyncio.run(_scan(cfg))
+            asyncio.run(_scan(cfg, args.days))
+            args.days = 0
             if not args.every:
                 break
             print(f"הסריקה הבאה בעוד {args.every} שעות. Ctrl+C לעצירה.")
