@@ -86,9 +86,10 @@ async def iter_new_messages(groups: list[str], store, hours_back: int, max_per_g
             last = store.last_id(key)
             newest = last
             count = 0
-            async for m in client.iter_messages(entity, limit=max_per_group, min_id=last):
-                if not last and m.date < since:
-                    break
+            # Oldest-first from the cursor, so a capped batch never skips unread messages:
+            # whatever is left over is picked up by the next scan.
+            kwargs = {"min_id": last} if last else {"offset_date": since}
+            async for m in client.iter_messages(entity, limit=max_per_group, reverse=True, **kwargs):
                 newest = max(newest, m.id)
                 text = m.message or ""
                 if not text.strip():

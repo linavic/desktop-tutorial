@@ -44,8 +44,8 @@ def load_config() -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict) -> None:
-    if not store.mark_seen(msg["chat"], msg["msg_id"]):
+def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, retry: bool = False) -> None:
+    if not store.mark_seen(msg["chat"], msg["msg_id"]) and not retry:
         return
     stats["seen"] += 1
     pre = prefilter.check(msg["text"], cfg)
@@ -55,7 +55,8 @@ def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict) ->
     try:
         res = clf.classify(msg["text"], msg["group_title"], pre)
     except Exception as e:  # noqa: BLE001
-        print(f"  ! שגיאת AI בהודעה {msg['msg_id']}: {e}")
+        print(f"  ! שגיאת AI בהודעה {msg['msg_id']} (תנוסה שוב בסריקה הבאה): {e}")
+        store.add_pending(msg)
         return
     if res.get("is_lead"):
         stats["leads"] += 1
@@ -87,6 +88,8 @@ async def _scan(cfg: dict) -> None:
     sc = cfg.get("scan", {})
     stats = {"seen": 0, "candidates": 0, "leads": 0}
     print(f"סריקה ({clf.mode}) של {len(cfg.get('groups', []))} קבוצות...")
+    for m in store.pop_pending():
+        process(m, cfg, clf, store, stats, retry=True)
     async for m in iter_new_messages(cfg.get("groups", []), store,
                                      sc.get("hours_back", 24), sc.get("max_messages_per_group", 500)):
         process(m, cfg, clf, store, stats)

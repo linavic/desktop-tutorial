@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS seen (
 CREATE TABLE IF NOT EXISTS state (
     chat TEXT PRIMARY KEY, last_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS pending (
+    chat TEXT, msg_id INTEGER, msg_json TEXT, PRIMARY KEY (chat, msg_id)
+);
 CREATE TABLE IF NOT EXISTS leads (
     chat TEXT, msg_id INTEGER, group_title TEXT, date TEXT, text TEXT, language TEXT,
     author_name TEXT, author_username TEXT, author_id INTEGER,
@@ -43,6 +46,18 @@ class Store:
         cur = self.db.execute("INSERT OR IGNORE INTO seen VALUES(?,?)", (chat, msg_id))
         self.db.commit()
         return cur.rowcount == 1
+
+    def add_pending(self, msg: dict) -> None:
+        """A candidate whose classification failed; retried on the next scan."""
+        self.db.execute("INSERT OR REPLACE INTO pending VALUES(?,?,?)",
+                        (msg["chat"], msg["msg_id"], json.dumps(msg, ensure_ascii=False)))
+        self.db.commit()
+
+    def pop_pending(self) -> list[dict]:
+        rows = self.db.execute("SELECT msg_json FROM pending").fetchall()
+        self.db.execute("DELETE FROM pending")
+        self.db.commit()
+        return [json.loads(r["msg_json"]) for r in rows]
 
     def add_lead(self, lead: dict, result: dict) -> None:
         self.db.execute(
