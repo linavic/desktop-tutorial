@@ -102,7 +102,8 @@ def build(leads: list[dict], out_path: str | Path, mode: str, stats: dict | None
     page = (PAGE.replace("__DATA__", data)
             .replace("__SERVICE_OPTIONS__", options)
             .replace("__COUNT__", f"{n_leads} לידים" + (
-                f" · בסריקה האחרונה נקראו {stats['seen']} הודעות, {stats['candidates']} התאימו למילות המפתח"
+                f" · בסריקה האחרונה נקראו {stats['seen']} הודעות חדשות"
+                f" ({stats.get('old', 0)} כבר נבדקו קודם), {stats['candidates']} התאימו למילות המפתח"
                 if stats else ""))
             .replace("__MODE__", mode.replace("ai (", "AI (") if mode.startswith("ai") else "מילות מפתח בלבד")
             .replace("__UPDATED__", datetime.now().strftime("%d.%m.%Y %H:%M")))

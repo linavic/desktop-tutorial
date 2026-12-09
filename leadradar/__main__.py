@@ -85,6 +85,7 @@ def clean_groups() -> tuple[int, int]:
 
 def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, retry: bool = False) -> None:
     if not store.mark_seen(msg["chat"], msg["msg_id"]) and not retry:
+        stats["old"] = stats.get("old", 0) + 1  # already checked in an earlier scan
         return
     stats["seen"] += 1
     pre = prefilter.check(msg["text"], cfg, require_intent=msg.get("source") != "web")
@@ -105,7 +106,8 @@ def process(msg: dict, cfg: dict, clf: Classifier, store: Store, stats: dict, re
 
 def finish(store: Store, clf: Classifier, stats: dict) -> None:
     out = dashboard.build(store.leads(), OUT, clf.mode, stats)
-    print(f"read {stats['seen']} messages · {stats['candidates']} matched keywords · {stats['leads']} new leads")
+    print(f"read {stats['seen']} new messages ({stats.get('old', 0)} already checked before) · "
+          f"{stats['candidates']} matched keywords · {stats['leads']} new leads")
     print(f"הדשבורד: {out}")
 
 
