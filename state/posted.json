@@ -162,5 +162,9 @@
  "2026-12-25": {
   "status": "telegram",
   "link": "{\"telegram\": \"https://t.me/newsnetanya/81\"}"
+ },
+ "2026-12-26": {
+  "status": "telegram",
+  "link": "{\"telegram\": \"https://t.me/newsnetanya/83\"}"
  }
 }
